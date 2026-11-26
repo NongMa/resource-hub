@@ -60,12 +60,16 @@ export async function GET(request: NextRequest) {
       ...(q ? { name: { contains: q, mode: 'insensitive' as const } } : {}),
     }
 
-    // createdAt 可能相同，追加 id 作为次级排序，避免分页漏条/重条
+    // 按上传时间排序；createdAt 可能相同，追加 id 作为次级排序避免分页漏条/重条
+    const sortAsc = searchParams.get('sort') === 'asc'
+    const orderBy: { createdAt: 'asc' | 'desc'; id: 'asc' | 'desc' }[] = [
+      { createdAt: sortAsc ? 'asc' : 'desc', id: sortAsc ? 'asc' : 'desc' },
+    ]
     const [total, files] = await prisma.$transaction([
       prisma.file.count({ where }),
       prisma.file.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

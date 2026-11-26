@@ -28,9 +28,12 @@ export async function GET(request: NextRequest) {
         parentId: parentId || null,
       },
       orderBy: { name: 'asc' },
+      include: { _count: { select: { files: true } } },
     })
 
-    return NextResponse.json(folders)
+    return NextResponse.json(
+      folders.map(({ _count, ...folder }) => ({ ...folder, fileCount: _count.files }))
+    )
   } catch (error) {
     console.error('Get folders error:', error)
     return NextResponse.json({ error: '获取文件夹列表失败' }, { status: 500 })
