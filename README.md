@@ -227,7 +227,7 @@ vercel --prod   # 生产环境
 ### 部署后配置
 
 1. **初始化数据库**：在本地执行 `npx prisma db push`，或在 Supabase SQL Editor 执行 `prisma/init.sql`。
-2. **Cron 保活**：仓库内 `vercel.json` 已配置每日 `0 3 * * *`（UTC）调用 `/api/health/db`，用于保持数据库活跃。需在 Vercel 环境变量中配置 `CRON_SECRET`；接口会校验 `Authorization: Bearer <CRON_SECRET>`，未配置密钥时返回 503。
+2. **Cron 保活**：仓库内 `vercel.json` 已配置每天 3 次（UTC `03:00` / `11:00` / `19:00`）调用 `/api/health/db` 执行 `SELECT 1`，用于保持 Supabase 免费项目活跃。Hobby 套餐每个 cron 每天只能跑一次、实际触发时间在该小时内浮动，因此拆成 3 个任务。需在 Vercel **Production** 环境变量中配置 `CRON_SECRET`（Vercel 会自动以 `Authorization: Bearer <CRON_SECRET>` 调用）；接口 fail-closed：未配置返回 503、密钥不匹配返回 401。注意 `CRON_SECRET` 在**构建时**被部署捕获，新增/修改后必须重新部署才生效。可在 Vercel → Schedules → Cron Jobs → View Logs 确认每次调用为 200；Supabase 官方说明"每天几个请求通常够用，但不是保证"，重要项目建议升级付费套餐或偶尔登录 Supabase Dashboard（打开控制台也算活动）。
 3. **配置域名**（可选）：项目设置 → **Domains** 添加自定义域名并按提示配置 DNS。
 
 ### 常见问题

@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
 
   try {
     await prisma.$queryRaw`SELECT 1`
+    console.log('[keep-alive] db heartbeat ok')
     return NextResponse.json({ ok: true }, { headers: NO_STORE })
   } catch (error) {
     console.error('Health check failed:', error)
