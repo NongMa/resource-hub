@@ -150,3 +150,6 @@ CREATE TABLE "email_notice_counters" (
 
 -- CreateIndex
 CREATE INDEX "email_notice_counters_windowStart_idx" ON "email_notice_counters"("windowStart");
+
+-- 启用行级安全（Supabase Security Advisor 要求；应用通过 postgres 所有者连接访问，所有者默认绕过 RLS，功能不受影响）
+ALTER TABLE public.email_notice_counters ENABLE ROW LEVEL SECURITY;
