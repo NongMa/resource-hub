@@ -62,9 +62,9 @@ export async function GET(request: NextRequest) {
 
     // 按上传时间排序；createdAt 可能相同，追加 id 作为次级排序避免分页漏条/重条
     const sortAsc = searchParams.get('sort') === 'asc'
-    const orderBy: { createdAt: 'asc' | 'desc'; id: 'asc' | 'desc' }[] = [
-      { createdAt: sortAsc ? 'asc' : 'desc', id: sortAsc ? 'asc' : 'desc' },
-    ]
+    const dir = sortAsc ? ('asc' as const) : ('desc' as const)
+    // Prisma needs separate entries for each order field.
+    const orderBy = [{ createdAt: dir }, { id: dir }]
     const [total, files] = await prisma.$transaction([
       prisma.file.count({ where }),
       prisma.file.findMany({
