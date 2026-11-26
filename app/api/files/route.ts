@@ -157,6 +157,53 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// 移动文件到文件夹（folderId 为空表示根目录）
+export async function PATCH(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions)
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: '未登录' }, { status: 401 })
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email },
+    })
+    if (!user) {
+      return NextResponse.json({ error: '用户不存在' }, { status: 404 })
+    }
+
+    const { id, folderId } = await request.json()
+    if (typeof id !== 'string' || !id) {
+      return NextResponse.json({ error: '文件ID不能为空' }, { status: 400 })
+    }
+
+    const file = await prisma.file.findFirst({ where: { id, userId: user.id } })
+    if (!file) {
+      return NextResponse.json({ error: '文件不存在' }, { status: 404 })
+    }
+
+    let target: string | null = null
+    if (folderId) {
+      const folder = await prisma.folder.findFirst({
+        where: { id: folderId, userId: user.id },
+      })
+      if (!folder) {
+        return NextResponse.json({ error: '文件夹不存在' }, { status: 404 })
+      }
+      target = folderId
+    }
+
+    const updated = await prisma.file.update({
+      where: { id },
+      data: { folderId: target },
+    })
+    return NextResponse.json(updated)
+  } catch (error) {
+    console.error('Move file error:', error)
+    return NextResponse.json({ error: '移动文件失败' }, { status: 500 })
+  }
+}
+
 // 删除文件
 export async function DELETE(request: NextRequest) {
   try {
