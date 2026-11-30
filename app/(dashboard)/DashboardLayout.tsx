@@ -44,8 +44,27 @@ export function DashboardLayout({
   const [loading, setLoading] = useState(true)
   const [folderError, setFolderError] = useState('')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [displayName, setDisplayName] = useState('')
 
   // 移动端抽屉：Esc 关闭
+  // Session carries a static image/name from login. Read the live profile so
+  // avatars uploaded on the profile page show up in the sidebar immediately.
+  useEffect(() => {
+    if (status !== 'authenticated') return
+    let active = true
+    fetch('/api/user', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return
+        if (data.name) setDisplayName(data.name)
+        if (data.image) setAvatarUrl(`/api/user/avatar?t=${Date.now()}`)
+        else setAvatarUrl('')
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [status])
+
   useEffect(() => {
     if (!sidebarOpen) return
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -129,7 +148,7 @@ export function DashboardLayout({
   const rootFolders = folders.filter((f) => !f.parentId)
 
   return (
-    <div className="min-h-screen flex">
+    <div className="flex h-dvh overflow-hidden">
       {/* 移动端顶栏 */}
       <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-2 border-b bg-background/95 px-3 backdrop-blur lg:hidden">
         <Button
@@ -163,7 +182,7 @@ export function DashboardLayout({
       <aside
         id="app-sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform duration-200 ease-out lg:static lg:z-auto lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-64 shrink-0 flex-col border-r bg-card transition-transform duration-200 ease-out lg:static lg:z-auto lg:translate-x-0',
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -186,7 +205,7 @@ export function DashboardLayout({
           </div>
         </div>
 
-        <nav className="flex-1 space-y-2 overflow-y-auto p-4">
+        <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-4">
           <Button
             variant={active === 'files' && currentFolderId === null ? 'secondary' : 'ghost'}
             className="w-full justify-start"
@@ -251,7 +270,7 @@ export function DashboardLayout({
           </div>
         </nav>
 
-        <div className="p-4 border-t">
+        <div className="shrink-0 border-t p-4">
           <div
             className="flex items-center gap-3 mb-3 cursor-pointer rounded-md p-1 -mx-1 hover:bg-accent"
             role="button"
@@ -259,19 +278,20 @@ export function DashboardLayout({
             onClick={() => router.push('/profile')}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') router.push('/profile') }}
           >
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-              {session.user?.image ? (
+            <div className="h-10 w-10 overflow-hidden rounded-full bg-primary/10 flex items-center justify-center">
+              {avatarUrl ? (
                 <img
-                  src={session.user.image}
-                  alt={session.user.name || ''}
-                  className="h-10 w-10 rounded-full"
+                  src={avatarUrl}
+                  alt={displayName || session.user?.name || ''}
+                  className="h-10 w-10 rounded-full object-cover"
+                  onError={() => setAvatarUrl('')}
                 />
               ) : (
                 <User className="h-5 w-5" />
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{session.user?.name || '用户'}</p>
+              <p className="text-sm font-medium truncate">{displayName || session.user?.name || '用户'}</p>
               <p className="text-xs text-muted-foreground truncate">{session.user?.email}</p>
             </div>
           </div>
@@ -286,7 +306,7 @@ export function DashboardLayout({
       </aside>
 
       {/* 主内容区 */}
-      <main className="min-w-0 flex-1 overflow-x-hidden">
+      <main className="h-full min-w-0 flex-1 overflow-x-hidden overflow-y-auto">
         <div className="p-4 pt-20 sm:px-6 sm:pb-6 sm:pt-20 lg:pt-6">{children}</div>
       </main>
     </div>
