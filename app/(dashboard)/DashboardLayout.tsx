@@ -29,12 +29,14 @@ interface DashboardLayoutProps {
   currentFolderId: string | null
   // 侧栏只列根文件夹；name 用于主区面包屑显示
   onNavigateToFolder: (folderId: string | null, folderName?: string) => void
+  active?: 'files' | 'profile'
 }
 
 export function DashboardLayout({
   children,
   currentFolderId,
   onNavigateToFolder,
+  active = 'files',
 }: DashboardLayoutProps) {
   const { data: session, status } = useSession()
   const router = useRouter()
@@ -186,12 +188,22 @@ export function DashboardLayout({
 
         <nav className="flex-1 space-y-2 overflow-y-auto p-4">
           <Button
-            variant={currentFolderId === null ? 'secondary' : 'ghost'}
+            variant={active === 'files' && currentFolderId === null ? 'secondary' : 'ghost'}
             className="w-full justify-start"
+            aria-current={active === 'files' && currentFolderId === null ? 'page' : undefined}
             onClick={() => handleNavigate(null)}
           >
             <Home className="h-4 w-4 mr-2" />
             我的文件
+          </Button>
+          <Button
+            variant={active === 'profile' ? 'secondary' : 'ghost'}
+            className="w-full justify-start"
+            aria-current={active === 'profile' ? 'page' : undefined}
+            onClick={() => router.push('/profile')}
+          >
+            <User className="h-4 w-4 mr-2" />
+            个人资料
           </Button>
 
           <div className="pt-4">
@@ -205,7 +217,7 @@ export function DashboardLayout({
                 {rootFolders.map((folder) => (
                   <div key={folder.id} className="flex items-center gap-1">
                     <Button
-                      variant={currentFolderId === folder.id ? 'secondary' : 'ghost'}
+                      variant={active === 'files' && currentFolderId === folder.id ? 'secondary' : 'ghost'}
                       className="w-full justify-start"
                       onClick={() => handleNavigate(folder.id, folder.name)}
                     >
@@ -240,7 +252,13 @@ export function DashboardLayout({
         </nav>
 
         <div className="p-4 border-t">
-          <div className="flex items-center gap-3 mb-3">
+          <div
+            className="flex items-center gap-3 mb-3 cursor-pointer rounded-md p-1 -mx-1 hover:bg-accent"
+            role="button"
+            tabIndex={0}
+            onClick={() => router.push('/profile')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') router.push('/profile') }}
+          >
             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
               {session.user?.image ? (
                 <img
@@ -269,7 +287,7 @@ export function DashboardLayout({
 
       {/* 主内容区 */}
       <main className="min-w-0 flex-1 overflow-x-hidden">
-        <div className="p-4 pt-20 sm:p-6 lg:pt-6">{children}</div>
+        <div className="p-4 pt-20 sm:px-6 sm:pb-6 sm:pt-20 lg:pt-6">{children}</div>
       </main>
     </div>
   )
