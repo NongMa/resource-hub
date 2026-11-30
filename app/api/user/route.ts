@@ -11,7 +11,7 @@ async function currentUser() {
   if (!session?.user?.email) return null
   return prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { id: true, name: true, email: true, image: true },
+    select: { id: true, name: true, email: true, image: true, updatedAt: true },
   })
 }
 
@@ -77,7 +77,7 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.user.update({
       where: { id: user.id },
       data,
-      select: { id: true, name: true, email: true, image: true },
+      select: { id: true, name: true, email: true, image: true, updatedAt: true },
     })
     return NextResponse.json(updated)
   } catch (error) {
