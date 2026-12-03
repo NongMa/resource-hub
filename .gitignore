@@ -36,6 +36,9 @@ next-env.d.ts
 # Desktop app lives in its own repository
 desktop/
 
+# Mobile app lives in its own repository
+mobile/
+
 # IDE
 .idea/
 .vscode/
